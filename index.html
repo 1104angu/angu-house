@@ -10,9 +10,9 @@
 <title>安谷屋</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
-<script src="i18n.js?v=20261204b"></script>
-<script src="cards.js?v=20261204b"></script>
-<script src="friends.js?v=20261204b"></script>
+<script src="i18n.js?v=20261204c"></script>
+<script src="cards.js?v=20261204c"></script>
+<script src="friends.js?v=20261204c"></script>
 <style>
 :root{--bg:#0a0809;--gold:#c9a227;--gold2:#8a6d1c;--wine:#6b0f1a;--ink:#e8e0d0;--muted:#9a8f85}
 *{box-sizing:border-box}
@@ -278,7 +278,7 @@ function drawSoma(x,y,t){
 const P={x:7,y:6,dir:'down',step:0,moving:false,mx:0,my:0};
 
 /* ---------- 可替換素材 ---------- */
-const ROOM_VER=19; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
+const ROOM_VER=20; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
 const ASSETS={}; // name -> Image
 const ASSET_NAMES=['floor','wall','rug','window','bookshelf','desk','bed_head','bed_foot','trophy','candle','frame','mat','player','cat_poe','cat_ono','cat_bau','cat_col','cat_gal','cat_gar','buck','gramophone','statue','room','soma','player_down','player_down2','player_left','player_upleft','player_up','buck_down','buck_down2','buck_left','buck_upleft','buck_up','dl_banana','dl_pinkberet','dl_blueears','dl_orange','dl_eggplant','dl_cherry','dl_carrot','dl_fish','dl_cow','sc_corridor','sc_stairs','sc_hall','sc_meadow','pepe'];
 let loaded=0;
@@ -793,6 +793,12 @@ const SCENE_HASH={room:'',corridor:'#gallery',stairs:'#gallery-end',hall:'#hall'
 /* 畫廊：讀角色卡試算表（上架的卡，月份欄位會顯示在對話框） */
 let GALLERY=[];const GIMG={};
 if(window.loadCards)loadCards().then(l=>{GALLERY=l||[];GALLERY.forEach(c=>{if(c.img&&!GIMG[c.img]){const im=new Image();im.onload=()=>{GIMG[c.img]=im;};im.src=c.img;}});});
+/* 月份：試算表填 11 或 11月 都可以，會依語言顯示 */
+function monthLabel(m){const n=parseInt(m,10);if(!/^\s*\d{1,2}\s*月?\s*$/.test(m)||n<1||n>12)return m;
+  const L=window.LANG||'zh';if(L==='en')return['January','February','March','April','May','June','July','August','September','October','November','December'][n-1];
+  if(L==='es')return['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][n-1];
+  return n+(L==='ko'?'월':L==='ja'?'月':' 月');}
+const LAZWARD_URL='https://www.threads.com/@_lazward.oo';
 const segCount=()=>Math.max(1,Math.ceil(GALLERY.length/4));
 /* 內心世界的六隻貓：各自保管一份 skill（奧諾依沒做自己的，替主人保管手術刀） */
 const MCATS=[
@@ -814,11 +820,11 @@ function sceneFront(cx,cy){
 function sceneTalk(key){
   if(key.startsWith('f:')){const c=GALLERY[+key.slice(2)];
     if(!c)return{name:t('gallery.empty.name'),text:t('gallery.empty')};
-    return{name:c.name,text:c.month?t('gallery.text').replace('{m}',c.month):t('gallery.textnm'),go:c.url};}
+    return{name:c.name,text:c.month?t('gallery.text').replace('{m}',monthLabel(c.month)):t('gallery.textnm'),go:c.url};}
   if(key.startsWith('m:')){const c=MCATS.find(c=>c.key===key.slice(2));return{name:t('cat.'+c.key+'.name'),text:t('legacy.'+c.key),go:c.zip};}
   if(key==='paint')return{name:t('hall.name'),text:t('hall.text'),go:'@heart'};
-  if(key==='mdoor')return{name:t('mdoor.name'),text:t('mdoor.text'),go:'@hall'};
-  if(key==='mframe')return{name:t('mframe.name'),text:t('mframe.text')};
+  if(key==='mdoor')return{name:t('mdoor.name'),text:t('mdoor.text'),go:'@lazward'}; // 門：來生（拉茲瓦）
+  if(key==='mframe')return{name:t('mframe.name'),text:t('mframe.text'),go:'@hall'}; // 半埋的畫框：回展覽廳
   return null;}
 /* 換場景：淡出→搬過去→淡入。fall 是掉進畫裡，顏色是亮的、比較慢 */
 let fade=null;
@@ -905,6 +911,7 @@ function setMood(inHeart){
 function doGo(u){
   if(u==='@gallery'){go('corridor',0,1,5,'right');return;}
   if(u==='@heart'){go('meadow',0,8,5,'down',{fall:true});return;}
+  if(u==='@lazward'){window.open(LAZWARD_URL,'_blank','noopener');closeDlg();return;} // 開新分頁，安谷屋和音樂留著
   if(u==='@hall'){go('hall',0,8,6,'up',{fall:true});return;}
   if(/\.zip$/.test(u)){
     if(!dlAsk){dlAsk=true;dlAskAt=performance.now();const ask=t('ui.dl.ask').replace('{f}',u.split('/').pop());curD=Object.assign({},curD,{text:ask});

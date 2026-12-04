@@ -903,7 +903,8 @@ function renderScene(){const sc=SCN[SCENE],bg=ASSETS[sc.bg];
    逃到主展間（或退回房間）才安全；被抓到就被拖回畫前。認卡名，不認位置。 */
 let tentE=0;
 const CH={on:false,x:0,y:0,delay:0,cool:0,grab:0};
-const shubIndex=()=>GALLERY.findIndex(c=>/莎布|尼古拉斯|shub|niggurath/i.test(c.name));
+const SHUB_NO=28; // 莎布是第 28 張卡（卡名認不出來時用這個）
+const shubIndex=()=>{const i=GALLERY.findIndex(c=>/莎布|紗布|尼古拉斯|黑山羊|shub|niggurath/i.test(c.name));return i>=0?i:(GALLERY.length>=SHUB_NO?SHUB_NO-1:-1);};
 function tentacle(x,y,a,L,i,w0,col,hi){ // 一條觸手：越尾端越細，會扭
   if(L<2)return;const n=Math.max(3,Math.floor(L/2.5));let px0=x,py0=y;
   for(let j=0;j<n;j++){const f=j/n;a+=Math.sin(tick/16+i*1.9+j*0.4)*0.18*f;const nx=px0+Math.cos(a)*L/n,ny=py0+Math.sin(a)*L/n;

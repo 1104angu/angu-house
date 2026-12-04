@@ -10,9 +10,9 @@
 <title>安谷屋</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
-<script src="i18n.js?v=20261204"></script>
-<script src="cards.js?v=20261204"></script>
-<script src="friends.js?v=20261204"></script>
+<script src="i18n.js?v=20261204b"></script>
+<script src="cards.js?v=20261204b"></script>
+<script src="friends.js?v=20261204b"></script>
 <style>
 :root{--bg:#0a0809;--gold:#c9a227;--gold2:#8a6d1c;--wine:#6b0f1a;--ink:#e8e0d0;--muted:#9a8f85}
 *{box-sizing:border-box}
@@ -598,7 +598,7 @@ function front(){const [dx,dy]=P.dir==='up'?[0,-1]:P.dir==='down'?[0,1]:P.dir===
 /* ---------- 對話框 ---------- */
 const dlg=document.getElementById('dlg'),dname=document.getElementById('dname'),dtext=document.getElementById('dtext'),dhint=document.getElementById('dhint');
 let dlgOpen=false,dlgGo=null,typing=null;
-let curD=null;
+let curD=null,dlAsk=false,dlAskAt=0; // dlAsk：下載前多問一次
 function openDlg(key){let d=SCENE==='room'?TALK[key]:sceneTalk(key);
   if(key==='W'&&SOMA.at){{
     d={name:t('soma.name'),text:t('soma'),go:SOMA.url};}}
@@ -611,6 +611,7 @@ function openDlg(key){let d=SCENE==='room'?TALK[key]:sceneTalk(key);
     d={name:t('buck.name'),text,go:c.url};TALK.buck=d;}
   if(!d)return;curD=d;dlgOpen=true;dlgGo=d.go||null;dname.textContent=d.name;dtext.textContent='';dlg.classList.add('on');
   dhint.innerHTML=d.go?t('ui.hint.go'):t('ui.hint.close');document.getElementById('dgo').style.display=d.go?'':'none';
+  dlAsk=false;document.getElementById('dgo').textContent=/\.zip$/.test(d.go||'')?t('ui.take'):t('ui.go');
   let i=0;clearInterval(typing);typing=setInterval(()=>{dtext.textContent=d.text.slice(0,++i);if(i>=d.text.length)clearInterval(typing);},28);}
 function closeDlg(){dlgOpen=false;dlg.classList.remove('on');clearInterval(typing);}
 function action(){if(fade)return;if(dlgOpen){if(dtext.textContent.length<(curD||{text:''}).text.length){clearInterval(typing);dtext.textContent=curD.text;return;}
@@ -905,7 +906,11 @@ function doGo(u){
   if(u==='@gallery'){go('corridor',0,1,5,'right');return;}
   if(u==='@heart'){go('meadow',0,8,5,'down',{fall:true});return;}
   if(u==='@hall'){go('hall',0,8,6,'up',{fall:true});return;}
-  if(/\.zip$/.test(u)){const a=document.createElement('a');a.href=u;a.download=u.split('/').pop();document.body.appendChild(a);a.click();a.remove();closeDlg();return;}
+  if(/\.zip$/.test(u)){
+    if(!dlAsk){dlAsk=true;dlAskAt=performance.now();const ask=t('ui.dl.ask').replace('{f}',u.split('/').pop());curD=Object.assign({},curD,{text:ask});
+      clearInterval(typing);dtext.textContent=ask;dhint.innerHTML=t('ui.hint.dl');document.getElementById('dgo').textContent=t('ui.dl');return;}
+    if(performance.now()-dlAskAt<500)return; // 連按兩下不算，要確定才下載
+const a=document.createElement('a');a.href=u;a.download=u.split('/').pop();document.body.appendChild(a);a.click();a.remove();closeDlg();return;}
   location.href=LOC(u);}
 
 /* ---------- 主迴圈 ---------- */

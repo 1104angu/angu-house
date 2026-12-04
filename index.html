@@ -23,9 +23,9 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
-<script src="i18n.js?v=20261204d"></script>
-<script src="cards.js?v=20261204d"></script>
-<script src="friends.js?v=20261204d"></script>
+<script src="i18n.js?v=20261204e"></script>
+<script src="cards.js?v=20261204e"></script>
+<script src="friends.js?v=20261204e"></script>
 <style>
 :root{--bg:#0a0809;--gold:#c9a227;--gold2:#8a6d1c;--wine:#6b0f1a;--ink:#e8e0d0;--muted:#9a8f85}
 *{box-sizing:border-box}
@@ -291,7 +291,7 @@ function drawSoma(x,y,t){
 const P={x:7,y:6,dir:'down',step:0,moving:false,mx:0,my:0};
 
 /* ---------- 可替換素材 ---------- */
-const ROOM_VER=23; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
+const ROOM_VER=24; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
 const ASSETS={}; // name -> Image
 const ASSET_NAMES=['floor','wall','rug','window','bookshelf','desk','bed_head','bed_foot','trophy','candle','frame','mat','player','cat_poe','cat_ono','cat_bau','cat_col','cat_gal','cat_gar','buck','gramophone','statue','room','soma','player_down','player_down2','player_left','player_upleft','player_up','buck_down','buck_down2','buck_left','buck_upleft','buck_up','dl_banana','dl_pinkberet','dl_blueears','dl_orange','dl_eggplant','dl_cherry','dl_carrot','dl_fish','dl_cow','sc_corridor','sc_stairs','sc_hall','sc_meadow','pepe','dark_young','dark_young2'];
 let loaded=0;
@@ -791,11 +791,11 @@ const SCN={
   "######YYYYY#####"]},
  meadow:{bg:'sc_meadow',map:[
   "################",
-  "#####.........##",
+  "#####...N.....##",
   "##...........O##",
   "#.....#......O.#",
   "#.KKK..........#",
-  "#.KKK#.........#",
+  "#.KKK#........N#",
   "###............#",
   "####.......#####",
   "################"]}
@@ -823,9 +823,12 @@ const MCATS=[
  {id:'cat_bau',x:10,y:6,zip:'skills/caveduck-persona-gen.zip',key:'bau'}]; // 波特萊爾自己那份不實用，改給人設產生器
 MCATS.forEach(c=>{c.mx=0;c.my=0;c.moving=false;c.timer=60+Math.random()*200;});
 const mcatAt=(x,y)=>MCATS.find(c=>(c.x===x&&c.y===y)||(c.moving&&c.tx===x&&c.ty===y));
+/* 草地上飄著的紙：skill 安裝說明書，一張一頁（依底圖上紙的位置） */
+const PAPERS=[[0,4],[4,1],[8,1],[15,3],[14,5]];
 function sceneSolid(cx,cy){const t=tile(cx,cy);if(!'.LRUY'.includes(t))return true;if(SCENE==='meadow'&&mcatAt(cx,cy))return true;return false;}
 function sceneFront(cx,cy){
-  if(SCENE==='meadow'){const c=MCATS.find(c=>c.x===cx&&c.y===cy&&!c.moving);if(c)return{key:'m:'+c.key};}
+  if(SCENE==='meadow'){const c=MCATS.find(c=>c.x===cx&&c.y===cy&&!c.moving);if(c)return{key:'m:'+c.key};
+    const pi=PAPERS.findIndex(p=>p[0]===cx&&p[1]===cy);if(pi>=0)return{key:'paper:'+pi};}
   const t=tile(cx,cy);
   if(t==='f'){const k=FRAME_X.findIndex(x=>Math.floor(x/T)===cx);return{key:'f:'+(SEG*4+k)};}
   if(t==='Q')return{key:'paint'};if(t==='O')return{key:'mdoor'};if(t==='K')return{key:'mframe'};
@@ -837,6 +840,7 @@ function sceneTalk(key){
   if(key.startsWith('m:')){const c=MCATS.find(c=>c.key===key.slice(2));return{name:t('cat.'+c.key+'.name'),text:t('legacy.'+c.key),go:c.zip};}
   if(key==='paint')return{name:t('hall.name'),text:t('hall.text'),go:'@heart'};
   if(key==='mdoor')return{name:t('mdoor.name'),text:t('mdoor.text'),go:'@lazward'}; // 門：來生（拉茲瓦）
+  if(key.startsWith('paper:')){const n=+key.slice(6)+1;return{name:t('paper.name')+' '+n+'／'+PAPERS.length,text:t('paper.'+n)};}
   if(key==='caught')return{name:t('shub.name'),text:t('shub.caught')};
   if(key==='safe')return{name:'',text:t('shub.safe')};
   if(key==='mframe')return{name:t('mframe.name'),text:t('mframe.text'),go:'@hall'}; // 半埋的畫框：回展覽廳

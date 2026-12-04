@@ -10,9 +10,9 @@
 <title>安谷屋</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
-<script src="i18n.js?v=20261204c"></script>
-<script src="cards.js?v=20261204c"></script>
-<script src="friends.js?v=20261204c"></script>
+<script src="i18n.js?v=20261204d"></script>
+<script src="cards.js?v=20261204d"></script>
+<script src="friends.js?v=20261204d"></script>
 <style>
 :root{--bg:#0a0809;--gold:#c9a227;--gold2:#8a6d1c;--wine:#6b0f1a;--ink:#e8e0d0;--muted:#9a8f85}
 *{box-sizing:border-box}
@@ -278,7 +278,7 @@ function drawSoma(x,y,t){
 const P={x:7,y:6,dir:'down',step:0,moving:false,mx:0,my:0};
 
 /* ---------- 可替換素材 ---------- */
-const ROOM_VER=20; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
+const ROOM_VER=21; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
 const ASSETS={}; // name -> Image
 const ASSET_NAMES=['floor','wall','rug','window','bookshelf','desk','bed_head','bed_foot','trophy','candle','frame','mat','player','cat_poe','cat_ono','cat_bau','cat_col','cat_gal','cat_gar','buck','gramophone','statue','room','soma','player_down','player_down2','player_left','player_upleft','player_up','buck_down','buck_down2','buck_left','buck_upleft','buck_up','dl_banana','dl_pinkberet','dl_blueears','dl_orange','dl_eggplant','dl_cherry','dl_carrot','dl_fish','dl_cow','sc_corridor','sc_stairs','sc_hall','sc_meadow','pepe'];
 let loaded=0;
@@ -824,16 +824,21 @@ function sceneTalk(key){
   if(key.startsWith('m:')){const c=MCATS.find(c=>c.key===key.slice(2));return{name:t('cat.'+c.key+'.name'),text:t('legacy.'+c.key),go:c.zip};}
   if(key==='paint')return{name:t('hall.name'),text:t('hall.text'),go:'@heart'};
   if(key==='mdoor')return{name:t('mdoor.name'),text:t('mdoor.text'),go:'@lazward'}; // 門：來生（拉茲瓦）
+  if(key==='caught')return{name:t('shub.name'),text:t('shub.caught')};
+  if(key==='safe')return{name:'',text:t('shub.safe')};
   if(key==='mframe')return{name:t('mframe.name'),text:t('mframe.text'),go:'@hall'}; // 半埋的畫框：回展覽廳
   return null;}
 /* 換場景：淡出→搬過去→淡入。fall 是掉進畫裡，顏色是亮的、比較慢 */
 let fade=null;
 function go(sc,seg,x,y,dir,opt){opt=opt||{};if(fade)return;closeDlg();path=[];autoKey=null;held.clear();tapQueue=null;
-  fade={t:0,dur:opt.fall?90:36,color:opt.fall?'246,241,228':'5,3,5',fall:!!opt.fall,done:false,apply:()=>{
+  fade={t:0,dur:opt.dur||(opt.fall?90:36),color:opt.color||(opt.fall?'246,241,228':'5,3,5'),fall:!!opt.fall,done:false,after:opt.after,apply:()=>{
+    const chased=CH.on;
     SCENE=sc;SEG=seg||0;MAP=sc==='room'?ROOM_MAP:SCN[sc].map;P.x=x;P.y=y;P.dir=dir||'down';P.moving=false;P.mx=0;P.my=0;
     if(!opt.noPush){const h=SCENE_HASH[sc]+(sc==='corridor'&&SEG?'-'+(SEG+1):'');try{history.pushState({sc},'',h||location.pathname+location.search);}catch(e){}}
-    setMood(sc==='meadow');}};}
-function fadeTick(){if(!fade)return;fade.t++;const half=fade.dur/2;if(!fade.done&&fade.t>=half){fade.apply();fade.done=true;}if(fade.t>=fade.dur)fade=null;}
+    setMood(sc==='meadow');
+    if(chased){if(sc==='corridor'||sc==='stairs'){CH.x=x<=2?-24:536;CH.y=y*T+22;CH.delay=70;} // 觸手晚一點從你進來那邊追過來
+      else{CH.on=false;CH.cool=200;if(sc==='hall')fade.after=()=>{curKey='safe';openDlg('safe');};}}}};}
+function fadeTick(){if(!fade)return;fade.t++;const half=fade.dur/2;if(!fade.done&&fade.t>=half){fade.apply();fade.done=true;}if(fade.t>=fade.dur){const f=fade;fade=null;if(f.after)f.after();}}
 function drawFade(){if(!fade)return;const half=fade.dur/2,a=fade.t<half?fade.t/half:1-(fade.t-half)/half;
   ctx.fillStyle='rgba('+fade.color+','+Math.min(1,a*1.05).toFixed(3)+')';ctx.fillRect(0,0,512,288);}
 /* 走到出口格就換場景 */
@@ -878,6 +883,7 @@ function renderScene(){const sc=SCN[SCENE],bg=ASSETS[sc.bg];
     if(im){const r=Math.max(iw/im.width,ih/im.height),sw=iw/r,sh=ih/r;ctx.imageSmoothingEnabled=true;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,ix,iy,iw,ih);ctx.imageSmoothingEnabled=false;}
     else{ctx.fillStyle='#1a1115';ctx.fillRect(ix,iy,iw,ih);if(c){ctx.fillStyle='#c9a227';ctx.font='bold 7px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(c.name.slice(0,3),cx,iy+ih/2+2);ctx.textAlign='left';}}
     ctx.fillStyle='rgba(255,220,150,.08)';ctx.fillRect(ix,iy,iw,6);});
+  if(SCENE==='corridor')drawTentacles();else if(SCENE==='stairs')drawChaser();
   if(SCENE==='hall'){const im=ASSETS.pepe,X=106,Y=44,Wd=300,Hd=117;ctx.fillStyle='rgb(201,200,198)';ctx.fillRect(X,Y,Wd,Hd);
     if(im){const h=Hd-6,w=im.width*h/im.height;ctx.imageSmoothingEnabled=true;ctx.drawImage(im,256-w/2,Y+3,w,h);ctx.imageSmoothingEnabled=false;}
     ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgba(255,196,130,.55)';ctx.fillRect(X,Y,Wd,Hd);ctx.restore();
@@ -893,6 +899,42 @@ function renderScene(){const sc=SCN[SCENE],bg=ASSETS[sc.bg];
     ctx.fillStyle='rgba(235,240,230,.06)';ctx.fillRect(0,0,512,288);}
   else{const g=ctx.createRadialGradient(256,144,110,256,144,290);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.38)');ctx.fillStyle=g;ctx.fillRect(0,0,512,288);}
 }
+/* 莎布・尼古拉斯的畫：靠近時從畫框裡爬出一坨觸手，觸手爬滿後會追人。
+   逃到主展間（或退回房間）才安全；被抓到就被拖回畫前。認卡名，不認位置。 */
+let tentE=0;
+const CH={on:false,x:0,y:0,delay:0,cool:0,grab:0};
+const shubIndex=()=>GALLERY.findIndex(c=>/莎布|尼古拉斯|shub|niggurath/i.test(c.name));
+function tentacle(x,y,a,L,i,w0,col,hi){ // 一條觸手：越尾端越細，會扭
+  if(L<2)return;const n=Math.max(3,Math.floor(L/2.5));let px0=x,py0=y;
+  for(let j=0;j<n;j++){const f=j/n;a+=Math.sin(tick/16+i*1.9+j*0.4)*0.18*f;const nx=px0+Math.cos(a)*L/n,ny=py0+Math.sin(a)*L/n;
+    ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,w0*(1-f));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px0,py0);ctx.lineTo(nx,ny);ctx.stroke();
+    if(f<0.7){ctx.strokeStyle=hi;ctx.lineWidth=Math.max(0.6,w0*(1-f)*0.3);ctx.beginPath();ctx.moveTo(px0-0.8,py0-0.8);ctx.lineTo(nx-0.8,ny-0.8);ctx.stroke();}
+    if(j%3===1&&f<0.6){ctx.fillStyle='#c98aa8';ctx.fillRect(Math.round(nx),Math.round(ny),1,1);}
+    px0=nx;py0=ny;}}
+function drawTentacles(){
+  const gi=shubIndex(),k=gi-SEG*4,on=gi>=0&&k>=0&&k<4;
+  const fx=on?FRAME_X[k]:0,col=Math.floor(fx/T),near=on&&!CH.on&&CH.cool<=0&&Math.abs(P.x+P.mx/T-col)<=2.2;
+  tentE+=(((near||CH.on)&&!fade?1:0)-tentE)*(near?0.04:0.08);
+  if(on&&tentE>0.02){const x0=fx-17,y0=74,w=34,h=44,e=tentE;
+    ctx.fillStyle='rgba(20,10,24,'+(0.6*e).toFixed(3)+')';ctx.fillRect(x0+4,y0+4,w-8,h-8);
+    [[x0+7,y0+h,1.75,36],[x0+16,y0+h,1.5,46],[x0+27,y0+h,1.25,38],[x0,y0+30,2.7,28],[x0+w,y0+22,0.4,30],[x0+10,y0,-1.9,18],[x0+28,y0+2,-1.2,16]]
+      .forEach((r,i)=>tentacle(r[0],r[1],r[2],r[3]*e,i,4.5,'#1d1424','#5a4268'));
+    if(e>0.8&&((tick>>3)&7)===0){ctx.fillStyle='#e7d36a';ctx.fillRect(fx-1,y0+16,2,1);}
+    if(near&&e>0.92){CH.on=true;CH.x=fx;CH.y=y0+h+6;CH.delay=45;} /* 先停一下，給人逃跑的時間 */} // 爬滿了：開始追
+  drawChaser();}
+function chaserTick(){if(CH.cool>0)CH.cool--;if(!CH.on||fade||dlgOpen)return;
+  if(SCENE!=='corridor'&&SCENE!=='stairs'){CH.on=false;return;}
+  if(CH.delay>0){CH.delay--;return;}
+  const tx=P.x*T+P.mx+16,ty=P.y*T+P.my+22,dx=tx-CH.x,dy=ty-CH.y,d=Math.hypot(dx,dy);
+  const sp=2.3+Math.sin(tick/9)*0.6;if(d>0.1){CH.x+=dx/d*Math.min(sp,d);CH.y+=dy/d*Math.min(sp,d);}
+  if(d<9){CH.on=false;CH.cool=200;const gi=shubIndex(),seg=Math.max(0,Math.floor(gi/4)),c=Math.floor(FRAME_X[gi%4]/T);
+    go('corridor',seg,c,4,'up',{color:'26,8,30',dur:70,after:()=>{curKey='caught';openDlg('caught');}});}}
+function drawChaser(){if(!CH.on||CH.delay>0)return;const x=CH.x,y=CH.y,tx=P.x*T+P.mx+16,ty=P.y*T+P.my+22,toward=Math.atan2(ty-y,tx-x);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+8,16,4,0,0,7);ctx.fill();
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2+Math.sin(tick/20+i)*0.3;tentacle(x,y,a,14+Math.sin(tick/11+i*2)*4,i+10,3.2,'#1d1424','#5a4268');}
+  for(let i=0;i<3;i++)tentacle(x,y,toward+(i-1)*0.35,26+Math.sin(tick/7+i)*6,i+30,3.6,'#1d1424','#5a4268'); // 往你這邊伸的
+  ctx.fillStyle='#1d1424';ctx.beginPath();ctx.ellipse(x,y,9,7,0,0,7);ctx.fill();
+  ctx.fillStyle='#e7d36a';if(((tick>>4)&7)!==0){ctx.fillRect(Math.round(x-4),Math.round(y-2),2,1);ctx.fillRect(Math.round(x+2),Math.round(y-1),2,1);ctx.fillRect(Math.round(x-1),Math.round(y+2),1,1);}}
 /* 內心世界的聲音：柯賴里調小，疊一層合成的風聲和低鳴，像隔著霧 */
 let moodNodes=null,volTimer=null;
 function setMood(inHeart){
@@ -921,7 +963,7 @@ const a=document.createElement('a');a.href=u;a.download=u.split('/').pop();docum
   location.href=LOC(u);}
 
 /* ---------- 主迴圈 ---------- */
-function loop(){fadeTick();tryMove();stepMove();buckWander();mcatTick();somaUpdate();meowTick();render();requestAnimationFrame(loop);}
+function loop(){fadeTick();chaserTick();tryMove();stepMove();buckWander();mcatTick();somaUpdate();meowTick();render();requestAnimationFrame(loop);}
 loop();
 </script>
 </body>

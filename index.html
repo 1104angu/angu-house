@@ -315,7 +315,7 @@ function drawSoma(x,y,t){
 const P={x:7,y:6,dir:'down',step:0,moving:false,mx:0,my:0};
 
 /* ---------- 可替換素材 ---------- */
-const ROOM_VER=25; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
+const ROOM_VER=26; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
 const ASSETS={}; // name -> Image
 const ASSET_NAMES=['floor','wall','rug','window','bookshelf','desk','bed_head','bed_foot','trophy','candle','frame','mat','player','cat_poe','cat_ono','cat_bau','cat_col','cat_gal','cat_gar','buck','gramophone','statue','room','soma','player_down','player_down2','player_left','player_upleft','player_up','buck_down','buck_down2','buck_left','buck_upleft','buck_up','dl_banana','dl_pinkberet','dl_blueears','dl_orange','dl_eggplant','dl_cherry','dl_carrot','dl_fish','dl_cow','sc_corridor','sc_stairs','sc_hall','sc_meadow','pepe','dark_young','dark_young2'];
 let loaded=0;
@@ -609,6 +609,10 @@ function drawBubbles(){bubbleTick();const placed=[];
 const DIRS={ArrowUp:[0,-1,'up'],ArrowDown:[0,1,'down'],ArrowLeft:[-1,0,'left'],ArrowRight:[1,0,'right']};
 const held=new Set();let tapQueue=null; // 手機點一下至少走一格
 function tryMove(){if(P.moving||dlgOpen||fade){return;}
+  /* 走路中又點了新目的地：路線是從舊格子算的，落地後先修正，免得原地卡住 */
+  if(held.size===0&&!tapQueue&&path.length){while(path.length&&path[0][0]===P.x&&path[0][1]===P.y)path.shift();
+    if(!path.length){if(autoKey)finishAuto();return;}
+    if(Math.abs(path[0][0]-P.x)+Math.abs(path[0][1]-P.y)!==1){const g=path[path.length-1];path=bfs(P.x,P.y,g[0],g[1])||[];if(!path.length){if(autoKey&&g[0]===P.x&&g[1]===P.y)finishAuto();else autoKey=null;return;}}}
   if(held.size===0&&!tapQueue&&path.length){const [nx,ny]=path[0];
     if(!walkable(nx,ny)){path=[];autoKey=null;return;}  // 路被貓或巴克擋住就停
     path.shift();const dx=nx-P.x,dy=ny-P.y;P.dir=dx===1?'right':dx===-1?'left':dy===1?'down':'up';

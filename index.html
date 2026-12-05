@@ -23,9 +23,9 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
-<script src="i18n.js?v=20261204e"></script>
-<script src="cards.js?v=20261204e"></script>
-<script src="friends.js?v=20261204e"></script>
+<script src="i18n.js?v=20261205"></script>
+<script src="cards.js?v=20261205"></script>
+<script src="friends.js?v=20261205"></script>
 <style>
 :root{--bg:#0a0809;--gold:#c9a227;--gold2:#8a6d1c;--wine:#6b0f1a;--ink:#e8e0d0;--muted:#9a8f85}
 *{box-sizing:border-box}
@@ -46,6 +46,27 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rend
   box-shadow:inset 0 0 0 2px #000, inset 0 0 0 3px var(--gold2);padding:14px 18px;font-size:clamp(14px,1.8vw,18px);line-height:1.7;display:none}
 .dlg.on{display:block}
 .dlg{z-index:6}
+.gb{position:absolute;inset:4%;z-index:30;display:none;flex-direction:column;background:rgba(14,20,26,.93);border:3px solid #9fc6d8;
+  box-shadow:inset 0 0 0 2px #000,0 0 40px rgba(150,200,230,.25);padding:12px 16px;color:#eef4f7;font-size:clamp(13px,1.6vw,16px)}
+.gb.on{display:flex}
+.gb h3{margin:0 0 4px;color:#cfe6f1;font-weight:normal;letter-spacing:.15em;display:flex;justify-content:space-between;align-items:center}
+.gb h3 button{background:none;border:0;color:#cfe6f1;font-size:20px;cursor:pointer}
+.gb .gbsub{color:#9fb6c2;font-size:.85em;margin-bottom:8px}
+.gb .drops{flex:1;overflow-y:auto;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;padding:4px 2px}
+.gb .drop{position:relative;max-width:46%;min-width:120px;background:rgba(190,225,240,.10);border:1px solid rgba(190,225,240,.45);border-radius:2px 14px 14px 14px;padding:6px 10px 6px 22px;line-height:1.5;word-break:break-word;animation:gbfloat 4s ease-in-out infinite}
+.gb .drop:nth-child(2n){animation-delay:-1.3s}.gb .drop:nth-child(3n){animation-delay:-2.6s}
+.gb .drop::before{content:"💧";position:absolute;left:4px;top:6px;font-size:12px;filter:grayscale(.3)}
+.gb .drop b{color:#cfe6f1;font-weight:normal;display:block;font-size:.85em}
+.gb .drop.mine{border-color:#e9c46a}
+.gb .drop i{display:block;font-style:normal;font-size:.75em;color:#88a0ab}
+@keyframes gbfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.gb form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.gb input,.gb textarea{background:#0b1015;border:1px solid #6f93a5;color:#eef4f7;font:inherit;padding:6px 8px}
+.gb input{width:9em}.gb textarea{flex:1;min-width:12em;height:2.6em;resize:none}
+.gb form button{background:#13202a;border:2px solid #9fc6d8;color:#cfe6f1;font:inherit;padding:4px 16px;cursor:pointer}
+.gb form button:disabled{opacity:.5;cursor:default}
+.gb .gbmsg{width:100%;font-size:.8em;color:#9fb6c2;min-height:1.2em}
+
 .dbtns{display:none;justify-content:flex-end;gap:10px;margin-top:8px}
 .dbtns button{background:#141015;border:2px solid var(--gold2);color:var(--gold);font-family:inherit;font-size:15px;padding:6px 18px}
 .dbtns button:active{background:var(--wine);color:#fff}
@@ -116,6 +137,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2em;m
   <button class="bgm meow" id="meowbtn"></button>
   <audio id="audio" loop preload="none"></audio>
   <canvas id="c" width="1024" height="576"></canvas>
+  <div class="gb" id="gb"><h3><span data-i18n="gb.title"></span><button id="gbclose" aria-label="close">✕</button></h3>
+    <div class="gbsub" data-i18n="gb.sub"></div><div class="drops" id="gbdrops"></div>
+    <form id="gbform"><input id="gbname" maxlength="20" autocomplete="nickname"><textarea id="gbtext" maxlength="200"></textarea><button id="gbsend" type="submit" data-i18n="gb.send"></button><div class="gbmsg" id="gbmsg"></div></form></div>
   <div class="dlg" id="dlg"><div class="name" id="dname"></div><div id="dtext"></div><div class="hint" id="dhint"></div><div class="dbtns"><button id="dgo" data-i18n="ui.go"></button><button id="dclose" data-i18n="ui.close"></button></div></div>
 </div>
 
@@ -291,7 +315,7 @@ function drawSoma(x,y,t){
 const P={x:7,y:6,dir:'down',step:0,moving:false,mx:0,my:0};
 
 /* ---------- 可替換素材 ---------- */
-const ROOM_VER=24; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
+const ROOM_VER=25; // 換底圖時把這個數字加一，瀏覽器才不會用舊圖
 const ASSETS={}; // name -> Image
 const ASSET_NAMES=['floor','wall','rug','window','bookshelf','desk','bed_head','bed_foot','trophy','candle','frame','mat','player','cat_poe','cat_ono','cat_bau','cat_col','cat_gal','cat_gar','buck','gramophone','statue','room','soma','player_down','player_down2','player_left','player_upleft','player_up','buck_down','buck_down2','buck_left','buck_upleft','buck_up','dl_banana','dl_pinkberet','dl_blueears','dl_orange','dl_eggplant','dl_cherry','dl_carrot','dl_fish','dl_cow','sc_corridor','sc_stairs','sc_hall','sc_meadow','pepe','dark_young','dark_young2'];
 let loaded=0;
@@ -666,7 +690,7 @@ cv.addEventListener('pointerdown',e=>{if(dlgOpen){const full=(curD||{text:''}).t
   const tx=Math.floor((e.clientX-r.left)/r.width*W),ty=Math.floor((e.clientY-r.top)/r.height*H);goTo(tx,ty);});
 
 /* ---------- 輸入 ---------- */
-addEventListener('keydown',e=>{if(DIRS[e.key]){held.add(e.key);e.preventDefault();}
+addEventListener('keydown',e=>{if(gbOpen){if(e.key==='Escape')closeGB();return;}if(DIRS[e.key]){held.add(e.key);e.preventDefault();}
   if(e.key===' '||e.key==='Enter'){e.preventDefault();action();}
   if(e.key==='Escape'&&dlgOpen)closeDlg();});
 addEventListener('keyup',e=>held.delete(e.key));
@@ -791,7 +815,7 @@ const SCN={
   "######YYYYY#####"]},
  meadow:{bg:'sc_meadow',map:[
   "################",
-  "#####...N.....##",
+  "#####...NWW...##",  // WW：停在半空的雨，留言板
   "##...........O##",
   "#.....#......O.#",
   "#.KKK..........#",
@@ -830,6 +854,7 @@ function sceneFront(cx,cy){
   if(SCENE==='meadow'){const c=MCATS.find(c=>c.x===cx&&c.y===cy&&!c.moving);if(c)return{key:'m:'+c.key};
     const pi=PAPERS.findIndex(p=>p[0]===cx&&p[1]===cy);if(pi>=0)return{key:'paper:'+pi};}
   const t=tile(cx,cy);
+  if(t==='W')return{key:'gb'};
   if(t==='f'){const k=FRAME_X.findIndex(x=>Math.floor(x/T)===cx);return{key:'f:'+(SEG*4+k)};}
   if(t==='Q')return{key:'paint'};if(t==='O')return{key:'mdoor'};if(t==='K')return{key:'mframe'};
   return{key:null};}
@@ -840,6 +865,7 @@ function sceneTalk(key){
   if(key.startsWith('m:')){const c=MCATS.find(c=>c.key===key.slice(2));return{name:t('cat.'+c.key+'.name'),text:t('legacy.'+c.key),go:c.zip};}
   if(key==='paint')return{name:t('hall.name'),text:t('hall.text'),go:'@heart'};
   if(key==='mdoor')return{name:t('mdoor.name'),text:t('mdoor.text'),go:'@lazward'}; // 門：來生（拉茲瓦）
+  if(key==='gb')return{name:t('gb.rain.name'),text:t('gb.rain'),go:'@gb'};
   if(key.startsWith('paper:')){const n=+key.slice(6)+1;return{name:t('paper.name')+' '+n+'／'+PAPERS.length,text:t('paper.'+n)};}
   if(key==='caught')return{name:t('shub.name'),text:t('shub.caught')};
   if(key==='safe')return{name:'',text:t('shub.safe')};
@@ -981,6 +1007,7 @@ function doGo(u){
   if(u==='@gallery'){go('corridor',0,1,5,'right');return;}
   if(u==='@heart'){go('meadow',0,8,5,'down',{fall:true});return;}
   if(u==='@lazward'){window.open(LAZWARD_URL,'_blank','noopener');closeDlg();return;} // 開新分頁，安谷屋和音樂留著
+  if(u==='@gb'){closeDlg();openGB();return;}
   if(u==='@hall'){go('hall',0,8,6,'up',{fall:true});return;}
   if(/\.zip$/.test(u)){
     if(!dlAsk){dlAsk=true;dlAskAt=performance.now();const ask=t('ui.dl.ask').replace('{f}',u.split('/').pop());curD=Object.assign({},curD,{text:ask});
@@ -988,6 +1015,49 @@ function doGo(u){
     if(performance.now()-dlAskAt<500)return; // 連按兩下不算，要確定才下載
 const a=document.createElement('a');a.href=u;a.download=u.split('/').pop();document.body.appendChild(a);a.click();a.remove();closeDlg();return;}
   location.href=LOC(u);}
+
+/* ---------- 留言板（內心世界那片停在半空的雨） ----------
+   送出：Google 表單；讀取：表單回覆試算表發布的 CSV。
+   試算表「隱藏」欄打任何字，那則就不會顯示。 */
+const GB_FORM='https://docs.google.com/forms/d/e/1FAIpQLSdko7TLhheXSXn7ls2yyMIiGhikjKWFN0rigiTHwbconxQSPw/formResponse';
+const GB_NAME='entry.1198508299',GB_TEXT='entry.1752631561';
+const GB_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vSIWbF3sJl35s14wk2nPFVPpjza9YzSJuBJ-pXJ2Ml2PTt8FL8yBsxkY1NFpXd35zxc2HXoLfjYUn5_/pub?gid=1566598279&single=true&output=csv';
+const GB_COOL=60000; // 同一個人一分鐘只能留一次
+let gbOpen=false,gbList=[];
+const gbEl=document.getElementById('gb'),gbDrops=document.getElementById('gbdrops'),gbMsg=document.getElementById('gbmsg');
+const gbEsc=x=>String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function gbParse(text){const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}else if(c==='"')q=true;else if(c===','){row.push(f);f='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}else f+=c;}
+  if(f||row.length){row.push(f);rows.push(row);}return rows;}
+function gbMine(){try{return JSON.parse(localStorage.getItem('angu_gb_mine')||'[]');}catch(e){return[];}}
+function gbSaveMine(a){try{localStorage.setItem('angu_gb_mine',JSON.stringify(a.slice(-20)));}catch(e){}}
+function gbRender(){
+  const mine=gbMine().filter(m=>!gbList.some(g=>g.n===m.n&&g.m===m.m));gbSaveMine(mine);
+  const all=[...gbList.map(g=>({...g,mine:false})),...mine.map(m=>({...m,mine:true}))].reverse();
+  gbDrops.innerHTML=all.length?all.map(g=>'<div class="drop'+(g.mine?' mine':'')+'"><b>'+gbEsc(g.n||t('gb.anon'))+'</b>'+gbEsc(g.m)+(g.mine?'<i>'+gbEsc(t('gb.pending'))+'</i>':'')+'</div>').join('')
+    :'<div class="gbsub">'+gbEsc(t('gb.empty'))+'</div>';}
+function gbLoad(){gbDrops.innerHTML='<div class="gbsub">'+gbEsc(t('gb.loading'))+'</div>';
+  fetch(GB_CSV+'&t='+Date.now()).then(r=>r.text()).then(txt=>{const rows=gbParse(txt).filter(r=>r.some(x=>x.trim()));
+    const H=(rows[0]||[]).map(h=>h.trim()),iN=H.indexOf('名字'),iM=H.indexOf('留言'),iH=H.indexOf('隱藏'),iT=H.findIndex(h=>/時間/.test(h));
+    gbList=rows.slice(1).filter(r=>(r[iM]||'').trim()&&!(iH>=0&&(r[iH]||'').trim())).map(r=>({n:(r[iN]||'').trim(),m:r[iM].trim(),t:iT>=0?r[iT]:''}));
+    gbRender();}).catch(()=>{gbList=[];gbRender();});}
+function openGB(){gbOpen=true;held.clear();path=[];gbEl.classList.add('on');
+  const nm=document.getElementById('gbname');try{nm.value=localStorage.getItem('angu_gb_name')||'';}catch(e){}
+  nm.placeholder=t('gb.name');document.getElementById('gbtext').placeholder=t('gb.text');gbMsg.textContent='';gbLoad();}
+function closeGB(){gbOpen=false;gbEl.classList.remove('on');document.activeElement&&document.activeElement.blur();}
+document.getElementById('gbclose').onclick=closeGB;
+document.getElementById('gbform').addEventListener('submit',e=>{e.preventDefault();
+  const n=document.getElementById('gbname').value.trim().slice(0,20),tx=document.getElementById('gbtext'),m=tx.value.trim().slice(0,200);
+  if(!m){gbMsg.textContent=t('gb.need');return;}
+  let last=0;try{last=+localStorage.getItem('angu_gb_last')||0;}catch(e){}
+  if(Date.now()-last<GB_COOL){gbMsg.textContent=t('gb.wait');return;}
+  const btn=document.getElementById('gbsend');btn.disabled=true;
+  const body=new URLSearchParams();body.append(GB_NAME,n);body.append(GB_TEXT,m);
+  fetch(GB_FORM,{method:'POST',mode:'no-cors',body}).then(()=>{
+    try{localStorage.setItem('angu_gb_last',Date.now());localStorage.setItem('angu_gb_name',n);}catch(e){}
+    const mine=gbMine();mine.push({n,m});gbSaveMine(mine);tx.value='';gbMsg.textContent=t('gb.sent');gbRender();
+  }).catch(()=>{gbMsg.textContent=t('gb.fail');}).finally(()=>{btn.disabled=false;});});
 
 /* ---------- 主迴圈 ---------- */
 function loop(){fadeTick();chaserTick();tryMove();stepMove();buckWander();mcatTick();somaUpdate();meowTick();render();requestAnimationFrame(loop);}
